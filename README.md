@@ -1,8 +1,8 @@
 # CEmestre
 
-CEmestre es el proyecto del curso **Paradigmas de Programación (CE1106)**. Cada etapa usa un paradigma diferente y se ejecuta como un programa independiente que lee y genera archivos.
+CEmestre es un proyecto del curso **Paradigmas de Programación (CE1106)** del Instituto Tecnológico de Costa Rica. Su objetivo es apoyar la construcción de horarios de matrícula mediante cuatro etapas, cada una desarrollada con un paradigma de programación diferente. Las etapas se ejecutan de manera independiente y comparten la información mediante archivos.
 
-La **Etapa 1 (C)** construye el catálogo validado de cursos, la **Etapa 2 (Racket)** genera combinaciones de horario y la **Etapa 3 (Prolog)** evalúa esas combinaciones con reglas de política académica. El resultado de Prolog se exporta en JSON para su lectura desde Java en la cuarta etapa.
+La **Etapa 1 (C)** procesa el catálogo y verifica condiciones de matrícula y horarios. La **Etapa 2 (Racket)** genera combinaciones a partir de las preferencias del estudiante. La **Etapa 3 (Prolog)** evalúa esas combinaciones con políticas académicas. Finalmente, la **Etapa 4 (Java)** integra los resultados y permite visualizar y ordenar los horarios desde una interfaz gráfica.
 
 ## Funcionalidad de la Etapa 1
 
@@ -55,6 +55,24 @@ Constructor_de_horarios/
 │   ├── exportador.pl
 │   ├── main.pl
 │   └── tests/
+├── etapa4_java/
+│   ├── aplicacion/
+│   │   ├── Main.java
+│   │   └── ControladorAplicacion.java
+│   ├── datos/
+│   │   ├── AdaptadorResultados.java
+│   │   ├── LectorCatalogoCsv.java
+│   │   └── LectorResultadosJson.java
+│   ├── modelo/
+│   │   ├── Combinacion.java
+│   │   ├── Curso.java
+│   │   ├── Horario.java
+│   │   └── Contratos.java
+│   ├── ordenamiento/
+│   ├── vista/
+│   ├── pruebas/
+│   ├── tests/
+│   └── lib/
 └── datos/
     ├── entrada/
     │   ├── horarios.csv
@@ -67,7 +85,7 @@ Constructor_de_horarios/
         └── resultados.json
 ```
 
-Los programas se conectan mediante el CSV de C y los JSON de Racket y Prolog. `ejecutar.ps1` ejecuta las tres etapas en ese orden y `ejecutar_java.ps1` compila y abre la etapa Java.
+Los programas se conectan mediante el CSV generado por C y los archivos JSON producidos por Racket y Prolog. `ejecutar.ps1` ejecuta las primeras tres etapas en orden, mientras que `ejecutar_java.ps1` compila, empaqueta y abre la aplicación Java. Java utiliza la salida de Prolog y el catálogo de C para mostrar los cursos con sus nombres y bloques horarios.
 
 La separación se hizo por responsabilidad. `main.c` mantiene el orden general de ejecución y cada módulo contiene una parte específica del procesamiento.
 
@@ -214,6 +232,7 @@ nombre
 creditos
 requisitos
 correquisitos
+area
 horarios[]
 cant_horarios
 cumple_requisitos
@@ -690,88 +709,177 @@ El proyecto contempla combinaciones con cero créditos, un porcentaje exactament
 
 Las pruebas automatizadas usan `plunit` para reglas, evaluador, exportación e integración. Los ejemplos de entrada están en `etapa3_prolog/tests/fixtures/`, de modo que las políticas y sus resultados se pueden comprobar sin modificar los datos normales del proyecto.
 
-## Etapa 4: criterios de ordenamiento (Java)
+## Etapa 4: integración y visualización de horarios (Java)
 
-### Patrón Strategy y jerarquía
+### Objetivo y funcionamiento
 
-El paquete `ordenamiento` (`etapa4_java/ordenamiento/`) implementa `Contratos.CriterioOrden`, que extiende `Comparator<Combinacion>`. Quien ordena la lista solo conoce esa interfaz, así que se puede cambiar el criterio en tiempo de ejecución sin saber qué clase lo implementa (**Strategy**).
+La Etapa 4 presenta los horarios que fueron generados y evaluados en las etapas anteriores. Recibe `resultados.json` de Prolog y `catalogo_procesado.csv` de C, relaciona los cursos seleccionados con sus nombres y bloques de clase, y muestra las combinaciones en una interfaz desarrollada con Java Swing.
 
-`CriterioBase` es una clase abstracta con un método plantilla `compare`. Primero llama a `compararMetrica`, que cada subclase redefine (polimorfismo). Si las métricas empatan, desempata por `id` ascendente. Así el orden es total y siempre igual para los mismos datos. `CriteriosDisponibles.todos()` entrega los cuatro criterios para el selector de la interfaz.
+Desde la ventana se pueden consultar combinaciones aceptadas y rechazadas, conocer la razón del rechazo, cambiar el criterio de ordenamiento y seleccionar una combinación para ver su horario semanal. Java no genera nuevas combinaciones ni vuelve a validar requisitos, choques o políticas académicas: utiliza los resultados de las etapas anteriores.
 
-| Clase | Métrica | Orden |
+```text
+resultados.json ───────┐
+                       ├──> AdaptadorResultados ──> List<Combinacion>
+catalogo_procesado.csv ┘                               |
+                                                         v
+                                              ControladorAplicacion
+                                                |             |
+                                        CriterioOrden      Observadores
+                                                |             |
+                                         Ordenamiento     Interfaz Swing
+```
+
+`Main.java` conecta los módulos: carga los datos mediante el adaptador, obtiene los criterios disponibles, crea el controlador y abre la ventana principal.
+
+### Módulos y responsabilidades
+
+| Paquete o archivo | Responsabilidad |
+|---|---|
+| `modelo/Combinacion.java` | Representa una combinación con su identificador, cursos, créditos totales, veredicto y razón de rechazo. |
+| `modelo/Curso.java` | Guarda carrera, código, nombre, grupo, créditos, área y bloques horarios. |
+| `modelo/Horario.java` | Representa un bloque con día, hora de inicio y hora de finalización. |
+| `modelo/Contratos.java` | Define las interfaces compartidas para carga de datos, criterios de ordenamiento y observadores. |
+| `datos/LectorResultadosJson.java` | Lee los resultados exportados por Prolog. |
+| `datos/LectorCatalogoCsv.java` | Lee los grupos y horarios del catálogo procesado por C. |
+| `datos/AdaptadorResultados.java` | Une ambas fuentes y construye las combinaciones completas. |
+| `ordenamiento/` | Contiene las cuatro estrategias y el cálculo de métricas de los horarios. |
+| `aplicacion/ControladorAplicacion.java` | Mantiene el estado de selección y ordenamiento, y notifica sus cambios. |
+| `aplicacion/Main.java` | Inicia la aplicación y conecta Adapter, Strategy y la interfaz. |
+| `vista/` | Contiene la ventana Swing, la lista de combinaciones, el horario, el selector y el resumen. |
+
+### Modelo de objetos
+
+Las clases `Combinacion`, `Curso` y `Horario` representan los datos que necesita la interfaz. Sus atributos son privados y se consultan mediante métodos de acceso (*getters*), aplicando encapsulamiento. Las listas se conservan sin permitir que otras clases modifiquen directamente sus elementos.
+
+Una `Combinacion` contiene una lista de objetos `Curso`. Cada curso incluye sus bloques `Horario`, de manera que los datos del catálogo pueden representarse en la cuadrícula semanal. El identificador de cada grupo utiliza **carrera, código y número de grupo**, porque pueden existir códigos compartidos entre los planes de estudio.
+
+Las interfaces de `Contratos.java` permiten trabajar con objetos de distintas clases mediante un mismo contrato. La jerarquía `CriterioBase` y sus cuatro subclases aplica herencia y polimorfismo: todas se pueden utilizar como `CriterioOrden`, pero cada una implementa una comparación distinta.
+
+### Patrones de diseño
+
+Se implementaron **Adapter, Strategy y Observer**. Adapter y Strategy cubren los dos patrones base solicitados; Observer se incorpora como requisito adicional para los grupos de cuatro integrantes.
+
+#### Adapter: carga y adaptación de los datos
+
+`AdaptadorResultados` implementa la interfaz `Contratos.FuenteDatos`. Utiliza `LectorResultadosJson` para obtener el veredicto, las selecciones y las razones de rechazo, y `LectorCatalogoCsv` para recuperar nombres y horarios.
+
+La información se relaciona mediante **carrera, código y grupo**. El adaptador devuelve una `List<Combinacion>` con los cursos completos para que el resto de Java no tenga que interpretar directamente el CSV ni el JSON.
+
+```text
+Contratos.FuenteDatos
+         ^
+         |
+ AdaptadorResultados
+     |         |
+     v         v
+ Lector JSON  Lector CSV
+```
+
+Este patrón concentra la conversión de los archivos de entrada al modelo de objetos. No aplica nuevamente las políticas académicas de Prolog.
+
+#### Strategy: criterios de ordenamiento
+
+`Contratos.CriterioOrden` define el contrato común para comparar combinaciones. La clase abstracta `CriterioBase` contiene el comportamiento compartido y cada criterio implementa su propia comparación. `CriteriosDisponibles` reúne las cuatro opciones que se muestran en la interfaz.
+
+| Criterio | Clase | Forma de ordenar |
 |---|---|---|
-| `CriterioMenosDias` | Días distintos de la semana con al menos una clase | Ascendente |
-| `CriterioMenosHuecos` | Minutos libres entre clases del mismo día; los bloques contiguos no suman | Ascendente |
-| `CriterioInicioPromedio` | Promedio de la hora de la **primera clase de cada día** asistido | Ascendente; sin horarios, al final |
-| `CriterioMasCreditos` (criterio del grupo) | `creditos_totales` reportado por Prolog | Descendente |
+| Menos días en el TEC | `CriterioMenosDias` | Menor cantidad de días con clases primero. |
+| Menos huecos | `CriterioMenosHuecos` | Menor cantidad de minutos libres entre clases del mismo día primero. |
+| Menor hora promedio de inicio | `CriterioInicioPromedio` | Menor promedio de la hora de la primera clase de cada día primero. |
+| Mayor cantidad de créditos | `CriterioMasCreditos` | Mayor cantidad de créditos primero. |
 
-`MetricasHorario` calcula las métricas a partir de los bloques `Horario` de cada `Curso`. Agrupa los bloques por día y, para los huecos, los ordena por hora de inicio. Las métricas no modifican la `Combinacion`, no recalculan choques y no cambian el veredicto de Prolog. Tampoco separan las combinaciones válidas de las rechazadas: eso lo resuelve la interfaz.
+`MetricasHorario` calcula los días, huecos y horarios de inicio a partir de los bloques de cada combinación. Si dos combinaciones tienen la misma métrica, se utiliza su identificador en orden ascendente como desempate.
 
-### Dependencia y pruebas
-
-Se requiere **JDK 21** (verificado con Microsoft Build of OpenJDK 21.0.13; en Windows: `winget install Microsoft.OpenJDK.21`). Comprobar la instalación con `javac -version`. Las pruebas no usan bibliotecas externas: `pruebas.PruebasOrdenamiento` revisa cada criterio y sus empates, y termina con código 1 si alguna prueba falla.
-
-```powershell
-cd etapa4_java
-javac -encoding UTF-8 -d ..\build\clases modelo\*.java ordenamiento\*.java pruebas\*.java
-java -cp ..\build\clases pruebas.PruebasOrdenamiento
+```text
+             Contratos.CriterioOrden
+                       ^
+                       |
+                 CriterioBase
+                       ^
+          +------------+------------+------------+
+          |            |            |            |
+    MenosDias     MenosHuecos  InicioPromedio  MasCreditos
 ```
 
-## Ejecución y pruebas en Windows
+El controlador puede cambiar de criterio mediante `cambiarCriterio` sin conocer los detalles de cada ordenamiento. Las estrategias no modifican las combinaciones ni sus veredictos.
 
-Desde la raíz del repositorio se utilizan **PowerShell**, GCC, Racket y SWI-Prolog. Se requieren `gcc`, `racket`, `raco` y `swipl`. Los scripts incluyen las rutas habituales de instalación de Racket y SWI-Prolog en Windows.
+#### Observer: sincronización de las vistas
 
-### Ejecutar las tres etapas
+`ControladorAplicacion` implementa `Contratos.EstadoAplicacion`. Mantiene la lista de combinaciones, el criterio activo, la combinación seleccionada y una lista de observadores.
 
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\ejecutar.ps1
+Los paneles `PanelHorario`, `PanelResumen`, `PanelCombinaciones` y `PanelOrdenamiento` implementan la interfaz `Contratos.Observador`. Al registrarse reciben el estado inicial. Después, cuando cambia la selección o el criterio, el controlador llama a `actualizar(EstadoVista)` en los observadores registrados.
+
+```text
+                 ControladorAplicacion
+                    (EstadoAplicacion)
+                            |
+                      Observador
+                            |
+             +--------------+--------------+
+             |              |              |
+        PanelHorario    PanelResumen    Otros paneles
 ```
 
-Este comando compila C, genera `catalogo_procesado.csv`, ejecuta Racket con `datos/entrada/preferencias.csv` y finalmente evalúa sus combinaciones con Prolog. El resultado se escribe en `datos/salida/resultados.json`.
+`EstadoVista` reúne la lista ordenada, la selección actual y el nombre del criterio. Así los paneles reciben la información necesaria para actualizarse, sin que el controlador tenga que conocer sus componentes gráficos.
 
-Para generar un ejemplo con cursos de ambas carreras:
+Por ejemplo, al seleccionar otra combinación se actualizan **el horario semanal y el resumen de créditos y estado**. Al cambiar el ordenamiento se actualiza el orden de la lista y se conserva la combinación seleccionada. De esta manera se demuestra el funcionamiento de Observer mediante vistas sincronizadas.
+
+### Interfaz gráfica
+
+La interfaz se desarrolla con Java Swing en `VentanaPrincipal.java` y está dividida en los siguientes componentes:
+
+| Componente | Función |
+|---|---|
+| `PanelCombinaciones` | Muestra las combinaciones aceptadas y rechazadas, y permite seleccionar una. |
+| `PanelOrdenamiento` | Permite elegir uno de los cuatro criterios de ordenamiento. |
+| `PanelHorario` | Representa los cursos seleccionados en una cuadrícula semanal, según sus días y horas. |
+| `PanelResumen` | Muestra el identificador, los créditos, el estado y la razón de rechazo. |
+
+Cada bloque del horario utiliza la información del curso: código, nombre y grupo. Cuando la combinación es rechazada, la interfaz conserva el veredicto y la explicación obtenidos de Prolog; no intenta corregirlos ni recalcularlos.
+
+### Datos de entrada y ejecución
+
+Java utiliza estas salidas de las etapas anteriores:
+
+| Archivo | Información utilizada |
+|---|---|
+| `datos/salida/catalogo_procesado.csv` | Nombre, carrera, código, grupo y bloques horarios de los cursos. |
+| `datos/salida/resultados.json` | Combinaciones evaluadas, créditos, estado, razón de rechazo y sugerencia de curso a quitar. |
+
+La ejecución principal se realiza desde la raíz del repositorio en **Windows PowerShell**. Se requiere GCC, Racket, SWI-Prolog y un **JDK 21** con `java`, `javac` y `jar` disponibles en el `PATH`.
+
+En una terminal donde la ejecución de scripts esté restringida, se puede habilitar solamente para esa sesión:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\ejecutar.ps1 -Preferencias datos/entrada/preferencias_mixtas_ejemplo.csv
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
 ```
 
-La política puede elegirse mediante `-Politica` para probar otros parámetros con el mismo programa.
-
-### Ejecutar las pruebas
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\ejecutar.ps1
-```
-
-El script ejecuta las pruebas de Prolog y Racket, comprueba cuatro combinaciones básicas y otros seis casos para demostrar los tres motivos de rechazo y la eliminación de un curso. La tabla que aparece en la terminal muestra el veredicto, la primera regla violada y el curso que se puede quitar. También ejecuta las tres etapas con preferencias de ambas carreras. Los resultados quedan en `datos/salida/resultados_politicas.json` y `datos/salida/resultados.json`.
-
-Los seis casos de `combinaciones_politicas.json` incluyen una combinación aceptada, un rechazo por incompatibilidad, uno por área, uno por balance, una incompatibilidad que no se resuelve quitando un solo curso y un rechazo de un único curso que sí se puede corregir. La prueba de integración comprueba que las bajas propuestas realmente cumplan las tres políticas.
-
-`ejecutar.ps1` muestra también los resultados de la ejecución normal en una tabla, además de guardar el JSON para Java.
-
-Para ejecutar Prolog de forma independiente también se puede utilizar:
-
-```powershell
-swipl -q -s etapa3_prolog/main.pl -- datos/salida/combinaciones.json etapa3_prolog/politica.pl datos/salida/resultados.json
-```
-
-Los resultados generados pueden abrirse directamente como JSON. Cada etapa conserva su ejecutable o intérprete propio; los scripts únicamente organizan las llamadas y los archivos de intercambio.
-
-## Etapa 4: Java
-
-La interfaz Java utiliza los resultados de Prolog y el catalogo de C. Para la defensa se ejecutan dos comandos desde la raiz:
+Primero se ejecutan las etapas anteriores y después Java:
 
 ```powershell
 .\ejecutar.ps1
 .\ejecutar_java.ps1
 ```
 
-El primer script ejecuta C, Racket y Prolog. El segundo compila la etapa 4, crea `etapa4_java/CEmestre.jar` y abre la interfaz Swing.
+`ejecutar.ps1` compila C, ejecuta Racket y evalúa las combinaciones con Prolog. `ejecutar_java.ps1` compila las clases Java, crea `etapa4_java/CEmestre.jar` y abre la interfaz. Para leer JSON se utiliza Gson 2.10.1, incluida en el JAR generado. Si la biblioteca no está disponible en `etapa4_java/lib/`, el script intenta descargarla.
 
-La primera vez que se compila, `ejecutar_java.ps1` descarga Gson 2.10.1 (biblioteca para leer JSON) y la guarda en `etapa4_java/lib`. Despues la incorpora al JAR para que `java -jar etapa4_java/CEmestre.jar` no dependa de Internet. Conviene compilar al menos una vez antes de la defensa.
-
-Para otros archivos de entrada:
+Una vez compilada la aplicación, también puede ejecutarse directamente:
 
 ```powershell
-.\ejecutar_java.ps1 -Resultados "datos/salida/resultados.json" -Catalogo "datos/salida/catalogo_procesado.csv"
+java -jar etapa4_java/CEmestre.jar
 ```
+
+Los parámetros de preferencias y políticas se pueden cambiar sin modificar el código. Por ejemplo:
+
+```powershell
+.\ejecutar.ps1 -Preferencias "datos/entrada/preferencias_defensa.csv" -Politica "etapa3_prolog/politica_defensa_variada.pl"
+.\ejecutar_java.ps1
+```
+
+El segundo script también acepta rutas distintas para los resultados y el catálogo mediante `-Resultados` y `-Catalogo`.
+
+### Pruebas y alcance de la etapa
+
+`etapa4_java/pruebas/PruebasOrdenamiento.java` contiene pruebas de las cuatro estrategias, sus métricas y los empates. `etapa4_java/tests/PruebasPaneles.java` comprueba el comportamiento de los componentes gráficos con estados de ejemplo.
+
+La etapa permite explorar los horarios calculados previamente y comparar sus características, manteniendo separadas la lógica de las políticas, el ordenamiento y la presentación. La evaluación académica sigue correspondiendo a Prolog; Java integra los datos y los muestra al usuario.
