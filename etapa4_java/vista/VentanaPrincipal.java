@@ -18,6 +18,7 @@ public class VentanaPrincipal extends JFrame {
     private final PanelResumen panelResumen;
     private final PanelCombinaciones panelCombinaciones;
     private final PanelOrdenamiento panelOrdenamiento;
+    private final PanelHorario panelHorario;
 
     public VentanaPrincipal() {
 
@@ -32,10 +33,12 @@ public class VentanaPrincipal extends JFrame {
         panelResumen = new PanelResumen();
         panelCombinaciones = new PanelCombinaciones();
         panelOrdenamiento = new PanelOrdenamiento();
+        panelHorario = new PanelHorario();
 
         add(panelResumen, BorderLayout.SOUTH);
         add(panelCombinaciones, BorderLayout.WEST);
         add(panelOrdenamiento, BorderLayout.NORTH);
+        add(panelHorario, BorderLayout.CENTER);
     }
 
     private BufferedImage crearIcono() {
