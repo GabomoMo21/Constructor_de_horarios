@@ -23,7 +23,7 @@ El programa no genera un horario final ni selecciona combinaciones de cursos. Es
 Constructor_de_horarios/
 ├── README.md
 ├── ejecutar.ps1
-├── pruebas.ps1
+├── ejecutar_java.ps1
 ├── etapa1_c/
 │   ├── main.c
 │   ├── constantes.h
@@ -67,7 +67,7 @@ Constructor_de_horarios/
         └── resultados.json
 ```
 
-Los programas se conectan mediante el CSV de C y los JSON de Racket y Prolog. `ejecutar.ps1` ejecuta las tres etapas en ese orden y `pruebas.ps1` realiza las pruebas de cada lenguaje y de la integración.
+Los programas se conectan mediante el CSV de C y los JSON de Racket y Prolog. `ejecutar.ps1` ejecuta las tres etapas en ese orden y `ejecutar_java.ps1` compila y abre la etapa Java.
 
 La separación se hizo por responsabilidad. `main.c` mantiene el orden general de ejecución y cada módulo contiene una parte específica del procesamiento.
 
@@ -740,7 +740,7 @@ La política puede elegirse mediante `-Politica` para probar otros parámetros c
 ### Ejecutar las pruebas
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\pruebas.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\ejecutar.ps1
 ```
 
 El script ejecuta las pruebas de Prolog y Racket, comprueba cuatro combinaciones básicas y otros seis casos para demostrar los tres motivos de rechazo y la eliminación de un curso. La tabla que aparece en la terminal muestra el veredicto, la primera regla violada y el curso que se puede quitar. También ejecuta las tres etapas con preferencias de ambas carreras. Los resultados quedan en `datos/salida/resultados_politicas.json` y `datos/salida/resultados.json`.
@@ -756,3 +756,22 @@ swipl -q -s etapa3_prolog/main.pl -- datos/salida/combinaciones.json etapa3_prol
 ```
 
 Los resultados generados pueden abrirse directamente como JSON. Cada etapa conserva su ejecutable o intérprete propio; los scripts únicamente organizan las llamadas y los archivos de intercambio.
+
+## Etapa 4: Java
+
+La interfaz Java utiliza los resultados de Prolog y el catalogo de C. Para la defensa se ejecutan dos comandos desde la raiz:
+
+```powershell
+.\ejecutar.ps1
+.\ejecutar_java.ps1
+```
+
+El primer script ejecuta C, Racket y Prolog. El segundo compila la etapa 4, crea `etapa4_java/CEmestre.jar` y abre la interfaz Swing.
+
+La primera vez que se compila, `ejecutar_java.ps1` descarga Gson 2.10.1 (biblioteca para leer JSON) y la guarda en `etapa4_java/lib`. Despues la incorpora al JAR para que `java -jar etapa4_java/CEmestre.jar` no dependa de Internet. Conviene compilar al menos una vez antes de la defensa.
+
+Para otros archivos de entrada:
+
+```powershell
+.\ejecutar_java.ps1 -Resultados "datos/salida/resultados.json" -Catalogo "datos/salida/catalogo_procesado.csv"
+```
