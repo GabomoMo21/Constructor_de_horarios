@@ -16,3 +16,7 @@ __pycache__/
 
 # Clases compiladas de Java
 /build/
+
+# Archivos generados al compilar la etapa Java
+/etapa4_java/build/
+/etapa4_java/CEmestre.jar
