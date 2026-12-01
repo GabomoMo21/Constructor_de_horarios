@@ -112,6 +112,42 @@ public class PruebasPaneles {
             "Lista de combinaciones vacía");
     }
 
+    private static void probarDistribucionLista() {
+        PanelCombinaciones panel = new PanelCombinaciones();
+        @SuppressWarnings("unchecked")
+        JList<Combinacion> lista = (JList<Combinacion>) buscar(panel, JList.class);
+        Combinacion balance = new Combinacion(5, 0, List.of(), false,
+            "balance", "Ingeniería Ambiental supera el máximo de 70% de créditos.",
+            null, null, null);
+        panel.actualizar(estado(List.of(VALIDA, balance, SIN_RAZON), null, "Prueba"));
+        lista.setSize(220, 500);
+        ListCellRenderer<? super Combinacion> renderer = lista.getCellRenderer();
+        JPanel celda = (JPanel) renderer.getListCellRendererComponent(lista, balance, 1, true, false);
+        JLabel titulo = buscar(celda, JLabel.class);
+        JPanel motivo = (JPanel) celda.getComponent(1);
+        JTextArea regla = (JTextArea) motivo.getComponent(0);
+        JTextArea detalle = (JTextArea) motivo.getComponent(1);
+        int altoRechazada = celda.getPreferredSize().height;
+        verificar(titulo.getText().equals("Combinación 5 - Rechazada")
+            && regla.getText().equals("Balance") && detalle.getLineWrap()
+            && detalle.getText().equals(balance.getDetalleRechazo())
+            && motivo.getInsets().left > 0 && motivo.isVisible(),
+            "Separación y sangría de la razón de rechazo");
+        verificar(celda.getBackground().equals(lista.getSelectionBackground())
+            && detalle.getForeground().equals(lista.getSelectionForeground()),
+            "Colores de selección conservados en la lista");
+        verificar(detalle.getPreferredSize().height > detalle.getFontMetrics(detalle.getFont()).getHeight()
+            && lista.getCellBounds(1, 1).height >= altoRechazada,
+            "Texto largo ajustado sin recortar la celda");
+        renderer.getListCellRendererComponent(lista, VALIDA, 0, false, false);
+        verificar(!motivo.isVisible() && celda.getPreferredSize().height < altoRechazada,
+            "Combinación válida sin espacio de rechazo");
+        renderer.getListCellRendererComponent(lista, SIN_RAZON, 2, false, false);
+        verificar(motivo.isVisible() && !regla.isVisible()
+            && detalle.isVisible() && detalle.getText().equals("Sin razón especificada"),
+            "Lista rechazada sin razón especificada");
+    }
+
     private static Contratos.CriterioOrden criterio(String nombre) {
         return new Contratos.CriterioOrden() {
             @Override
@@ -201,7 +237,7 @@ public class PruebasPaneles {
         int yDomingo = 16 * altoHora + 3 * altoHora / 4;
 
         String lunes = consultarBloque(cuadricula, xLunes, yLunes);
-        verificar(lunes != null && lunes.contains(curso.getNombre()),
+        verificar(lunes != null && lunes.contains("Curso de Prueba con un Nombre Bastante Extenso"),
             "Bloque temprano y nombre completo");
 
         String domingo = consultarBloque(cuadricula, xDomingo, yDomingo);
@@ -263,6 +299,7 @@ public class PruebasPaneles {
         SwingUtilities.invokeAndWait(() -> {
             probarResumen();
             probarCombinaciones();
+            probarDistribucionLista();
             probarOrdenamiento();
             probarHorario();
             System.out.println();
