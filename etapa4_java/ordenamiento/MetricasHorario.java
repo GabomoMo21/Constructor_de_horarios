@@ -9,6 +9,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.OptionalDouble;
 
 import modelo.Combinacion;
 import modelo.Curso;
@@ -21,11 +22,31 @@ import modelo.Horario;
 public final class MetricasHorario {
     private final int diasEnTec;
     private final long minutosHuecos;
+    private final OptionalDouble inicioPromedio;
 
     public MetricasHorario(Combinacion combinacion) {
         Map<DayOfWeek, List<Horario>> porDia = agruparPorDia(Objects.requireNonNull(combinacion));
         this.diasEnTec = porDia.size();
         this.minutosHuecos = sumarHuecos(porDia);
+        this.inicioPromedio = promediarPrimerInicio(porDia);
+    }
+
+    /**
+     * Promedio, en minutos desde 00:00, de la primera clase de cada dia asistido.
+     * Vacio si la combinacion no tiene bloques horarios.
+     */
+    public OptionalDouble getInicioPromedio() {
+        return inicioPromedio;
+    }
+
+    private static OptionalDouble promediarPrimerInicio(Map<DayOfWeek, List<Horario>> porDia) {
+        return porDia.values().stream()
+                .mapToInt(bloques -> bloques.stream()
+                        .map(Horario::getInicio)
+                        .min(Comparator.naturalOrder())
+                        .orElseThrow()
+                        .toSecondOfDay() / 60)
+                .average();
     }
 
     /** Cantidad de dias distintos de la semana con al menos una clase. */

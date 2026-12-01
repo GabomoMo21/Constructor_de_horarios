@@ -15,6 +15,7 @@ import modelo.Combinacion;
 import modelo.Curso;
 import modelo.Horario;
 import ordenamiento.CriterioBase;
+import ordenamiento.CriterioInicioPromedio;
 import ordenamiento.CriterioMenosDias;
 import ordenamiento.CriterioMenosHuecos;
 import ordenamiento.MetricasHorario;
@@ -39,6 +40,9 @@ public final class PruebasOrdenamiento {
         ejecutar("huecos se suman por dia aunque esten desordenados", PruebasOrdenamiento::huecosVariosDias);
         ejecutar("menos huecos ordena ascendente", PruebasOrdenamiento::menosHuecosOrdena);
         ejecutar("menos huecos desempata por id", PruebasOrdenamiento::menosHuecosEmpate);
+        ejecutar("inicio promedio usa la primera clase de cada dia", PruebasOrdenamiento::inicioPrimeraClase);
+        ejecutar("inicio promedio ordena y deja sin horarios al final", PruebasOrdenamiento::inicioPromedioOrdena);
+        ejecutar("inicio promedio desempata por id", PruebasOrdenamiento::inicioPromedioEmpate);
 
         System.out.println(aprobadas + " pruebas aprobadas, " + fallidas.size() + " fallidas");
         for (String falla : fallidas) {
@@ -150,6 +154,36 @@ public final class PruebasOrdenamiento {
         Combinacion b = combinacion(5, curso("B", 3,
                 bloque(THURSDAY, "13:00", "14:00"), bloque(THURSDAY, "15:00", "16:00")));
         afirmarOrden(new CriterioMenosHuecos(), List.of(a, b), List.of(5, 9));
+    }
+
+    // ---- Menor hora promedio de inicio ----
+
+    private static void inicioPrimeraClase() {
+        // Lunes empieza 07:30 (450) aunque haya otra a las 13:00; miercoles 09:30 (570) -> 510
+        Combinacion c = combinacion(1,
+                curso("A", 3, bloque(MONDAY, "13:00", "14:50"), bloque(WEDNESDAY, "09:30", "11:20")),
+                curso("B", 3, bloque(MONDAY, "07:30", "09:20")));
+        afirmarIgual(510.0, new MetricasHorario(c).getInicioPromedio().getAsDouble(), "promedio de 07:30 y 09:30");
+        afirmar(new MetricasHorario(combinacion(2, 3)).getInicioPromedio().isEmpty(), "sin bloques no hay promedio");
+    }
+
+    private static void inicioPromedioOrdena() {
+        Combinacion tarde = combinacion(1, curso("A", 3, bloque(MONDAY, "17:00", "18:50")));
+        Combinacion sinHorario = combinacion(2, 3);
+        Combinacion temprano = combinacion(3, curso("B", 3, bloque(TUESDAY, "07:30", "09:20")));
+        Combinacion medio = combinacion(4, curso("C", 3,
+                bloque(MONDAY, "07:30", "09:20"), bloque(FRIDAY, "13:00", "14:50")));
+        afirmarOrden(new CriterioInicioPromedio(), List.of(sinHorario, tarde, medio, temprano), List.of(3, 4, 1, 2));
+    }
+
+    private static void inicioPromedioEmpate() {
+        // 08:00 y 10:00 promedian 09:00, igual que un solo dia a las 09:00
+        Combinacion dosDias = combinacion(8, curso("A", 3,
+                bloque(MONDAY, "08:00", "09:00"), bloque(TUESDAY, "10:00", "11:00")));
+        Combinacion unDia = combinacion(6, curso("B", 3, bloque(THURSDAY, "09:00", "10:00")));
+        afirmarOrden(new CriterioInicioPromedio(), List.of(dosDias, unDia), List.of(6, 8));
+        afirmarOrden(new CriterioInicioPromedio(),
+                List.of(combinacion(5, 2), combinacion(3, 4)), List.of(3, 5));
     }
 
     // ---- Utilidades de construccion ----
