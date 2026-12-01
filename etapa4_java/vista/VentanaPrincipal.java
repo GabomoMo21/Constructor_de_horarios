@@ -16,8 +16,10 @@ import modelo.Contratos;
 public class VentanaPrincipal extends JFrame {
 
     private final PanelResumen panelResumen;
+    private final PanelCombinaciones panelCombinaciones;
 
     public VentanaPrincipal() {
+
         setTitle("CEmestre - Constructor de horarios");
         setSize(1000, 650);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -27,11 +29,14 @@ public class VentanaPrincipal extends JFrame {
         setLayout(new BorderLayout());
 
         panelResumen = new PanelResumen();
+        panelCombinaciones = new PanelCombinaciones();
 
         add(panelResumen, BorderLayout.SOUTH);
+        add(panelCombinaciones, BorderLayout.WEST);
     }
 
     private BufferedImage crearIcono() {
+
         BufferedImage icono = new BufferedImage(
             64, 64, BufferedImage.TYPE_INT_ARGB
         );
@@ -66,34 +71,64 @@ public class VentanaPrincipal extends JFrame {
     }
 
     public static void main(String[] args) {
+
         SwingUtilities.invokeLater(() -> {
 
             VentanaPrincipal ventana = new VentanaPrincipal();
 
-            if (args.length > 0) {
+            Combinacion combinacion1 = new Combinacion(
+                1, 16, List.of(), true,
+                null, null, null, null, null
+            );
 
-                boolean cumple = args[0].equals("valida");
+            Combinacion combinacion2 = new Combinacion(
+                2, 18, List.of(), true,
+                null, null, null, null, null
+            );
 
-                Combinacion ejemplo = new Combinacion(
-                    1,
-                    18,
-                    List.of(),
-                    cumple,
-                    cumple ? null : "Límite por área",
-                    cumple ? null : "Límite de créditos por área excedido.",
+            Combinacion combinacion3 = new Combinacion(
+                3, 20, List.of(), false,
+                "Límite por área",
+                "Límite de créditos por área excedido.",
+                null, null, null
+            );
+
+            List<Combinacion> combinaciones = List.of(
+                combinacion1,
+                combinacion2,
+                combinacion3
+            );
+
+            Contratos.EstadoVista estadoInicial =
+                new Contratos.EstadoVista(
+                    combinaciones,
                     null,
-                    null,
-                    null
-                );
-
-                Contratos.EstadoVista estado = new Contratos.EstadoVista(
-                    List.of(ejemplo),
-                    ejemplo,
                     "Prueba"
                 );
 
-                ventana.panelResumen.actualizar(estado);
-            }
+            ventana.panelCombinaciones.actualizar(estadoInicial);
+            ventana.panelResumen.actualizar(estadoInicial);
+
+            ventana.panelCombinaciones.setAccionSeleccion(id -> {
+
+                for (Combinacion combinacion : combinaciones) {
+
+                    if (combinacion.getId() == id) {
+
+                        Contratos.EstadoVista nuevoEstado =
+                            new Contratos.EstadoVista(
+                                combinaciones,
+                                combinacion,
+                                "Prueba"
+                            );
+
+                        ventana.panelResumen.actualizar(nuevoEstado);
+                        ventana.panelCombinaciones.actualizar(nuevoEstado);
+
+                        break;
+                    }
+                }
+            });
 
             ventana.setVisible(true);
         });
