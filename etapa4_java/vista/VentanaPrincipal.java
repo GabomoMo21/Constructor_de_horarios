@@ -17,6 +17,7 @@ public class VentanaPrincipal extends JFrame {
 
     private final PanelResumen panelResumen;
     private final PanelCombinaciones panelCombinaciones;
+    private final PanelOrdenamiento panelOrdenamiento;
 
     public VentanaPrincipal() {
 
@@ -30,9 +31,11 @@ public class VentanaPrincipal extends JFrame {
 
         panelResumen = new PanelResumen();
         panelCombinaciones = new PanelCombinaciones();
+        panelOrdenamiento = new PanelOrdenamiento();
 
         add(panelResumen, BorderLayout.SOUTH);
         add(panelCombinaciones, BorderLayout.WEST);
+        add(panelOrdenamiento, BorderLayout.NORTH);
     }
 
     private BufferedImage crearIcono() {
@@ -70,6 +73,26 @@ public class VentanaPrincipal extends JFrame {
         return icono;
     }
 
+    private static class CriterioPrueba
+            implements Contratos.CriterioOrden {
+
+        private final String nombre;
+
+        public CriterioPrueba(String nombre) {
+            this.nombre = nombre;
+        }
+
+        @Override
+        public String getNombre() {
+            return nombre;
+        }
+
+        @Override
+        public int compare(Combinacion a, Combinacion b) {
+            return 0;
+        }
+    }
+
     public static void main(String[] args) {
 
         SwingUtilities.invokeLater(() -> {
@@ -99,15 +122,38 @@ public class VentanaPrincipal extends JFrame {
                 combinacion3
             );
 
-            Contratos.EstadoVista estadoInicial =
-                new Contratos.EstadoVista(
-                    combinaciones,
-                    null,
-                    "Prueba"
-                );
+            List<Contratos.CriterioOrden> criterios = List.of(
+                new CriterioPrueba("Menos días en el TEC"),
+                new CriterioPrueba("Menos huecos entre clases"),
+                new CriterioPrueba("Menor hora promedio de inicio"),
+                new CriterioPrueba("Mayor cantidad de créditos")
+            );
 
-            ventana.panelCombinaciones.actualizar(estadoInicial);
-            ventana.panelResumen.actualizar(estadoInicial);
+            ventana.panelOrdenamiento.setCriterios(criterios);
+
+            class EstadoPrueba {
+
+                private Combinacion seleccionada;
+
+                private String criterioActivo =
+                    criterios.get(0).getNombre();
+
+                public void actualizarVistas() {
+
+                    Contratos.EstadoVista estado =
+                        new Contratos.EstadoVista(
+                            combinaciones,
+                            seleccionada,
+                            criterioActivo
+                        );
+
+                    ventana.panelCombinaciones.actualizar(estado);
+                    ventana.panelResumen.actualizar(estado);
+                    ventana.panelOrdenamiento.actualizar(estado);
+                }
+            }
+
+            EstadoPrueba prueba = new EstadoPrueba();
 
             ventana.panelCombinaciones.setAccionSeleccion(id -> {
 
@@ -115,20 +161,26 @@ public class VentanaPrincipal extends JFrame {
 
                     if (combinacion.getId() == id) {
 
-                        Contratos.EstadoVista nuevoEstado =
-                            new Contratos.EstadoVista(
-                                combinaciones,
-                                combinacion,
-                                "Prueba"
-                            );
-
-                        ventana.panelResumen.actualizar(nuevoEstado);
-                        ventana.panelCombinaciones.actualizar(nuevoEstado);
+                        prueba.seleccionada = combinacion;
+                        prueba.actualizarVistas();
 
                         break;
                     }
                 }
             });
+
+            ventana.panelOrdenamiento.setAccionCriterio(criterio -> {
+
+                prueba.criterioActivo = criterio.getNombre();
+
+                System.out.println(
+                    "Criterio seleccionado: " + criterio.getNombre()
+                );
+
+                prueba.actualizarVistas();
+            });
+
+            prueba.actualizarVistas();
 
             ventana.setVisible(true);
         });
