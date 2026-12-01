@@ -26,8 +26,7 @@ import ordenamiento.CriteriosDisponibles;
 import ordenamiento.MetricasHorario;
 
 /**
- * Pruebas de los criterios de orden, sin dependencias externas.
- * Ejecutar: java -cp <clases> pruebas.PruebasOrdenamiento
+java -cp <clases> pruebas.PruebasOrdenamiento
  */
 public final class PruebasOrdenamiento {
     private static int aprobadas = 0;
@@ -62,16 +61,16 @@ public final class PruebasOrdenamiento {
         }
     }
 
-    // ---- CriterioBase ----
+    // CriterioBase
 
-    /** Criterio de prueba cuya metrica siempre empata. */
+    /** Criterio de prueba cuya metrica siempre empata */
     private static final class CriterioConstante extends CriterioBase {
         CriterioConstante() { super("Constante"); }
         @Override
         protected int compararMetrica(Combinacion a, Combinacion b) { return 0; }
     }
 
-    /** Criterio de prueba que ordena por creditos ascendentes. */
+    /** Criterio de prueba que ordena por creditos ascendentes */
     private static final class CriterioCreditosAsc extends CriterioBase {
         CriterioCreditosAsc() { super("Creditos asc"); }
         @Override
@@ -98,7 +97,7 @@ public final class PruebasOrdenamiento {
         afirmar("Creditos asc".equals(criterio.getNombre()), "el nombre se conserva");
     }
 
-    // ---- Menos dias en el TEC ----
+    // Menos dias en el TEC 
 
     private static void diasCuentaDiasDistintos() {
         Combinacion c = combinacion(1,
@@ -127,7 +126,7 @@ public final class PruebasOrdenamiento {
         afirmarOrden(criterio, List.of(martesJueves, lunesMiercoles), List.of(4, 7));
     }
 
-    // ---- Menos huecos ----
+    // Menos huecos 
 
     private static void huecosContiguos() {
         Combinacion c = combinacion(1,
@@ -138,8 +137,6 @@ public final class PruebasOrdenamiento {
     }
 
     private static void huecosVariosDias() {
-        // Lunes: 07:30-09:20, (40 min), 10:00-11:50, (70 min), 13:00-14:50 -> 110
-        // Martes: 08:00-09:00, (60 min), 10:00-11:00 -> 60; un solo bloque el miercoles -> 0
         Combinacion c = combinacion(1,
                 curso("A", 3, bloque(MONDAY, "13:00", "14:50"), bloque(TUESDAY, "10:00", "11:00")),
                 curso("B", 3, bloque(MONDAY, "07:30", "09:20"), bloque(WEDNESDAY, "07:00", "08:00")),
@@ -165,10 +162,10 @@ public final class PruebasOrdenamiento {
         afirmarOrden(new CriterioMenosHuecos(), List.of(a, b), List.of(5, 9));
     }
 
-    // ---- Menor hora promedio de inicio ----
+    // Menor hora promedio de inicio 
 
     private static void inicioPrimeraClase() {
-        // Lunes empieza 07:30 (450) aunque haya otra a las 13:00; miercoles 09:30 (570) -> 510
+        
         Combinacion c = combinacion(1,
                 curso("A", 3, bloque(MONDAY, "13:00", "14:50"), bloque(WEDNESDAY, "09:30", "11:20")),
                 curso("B", 3, bloque(MONDAY, "07:30", "09:20")));
@@ -186,7 +183,7 @@ public final class PruebasOrdenamiento {
     }
 
     private static void inicioPromedioEmpate() {
-        // 08:00 y 10:00 promedian 09:00, igual que un solo dia a las 09:00
+     
         Combinacion dosDias = combinacion(8, curso("A", 3,
                 bloque(MONDAY, "08:00", "09:00"), bloque(TUESDAY, "10:00", "11:00")));
         Combinacion unDia = combinacion(6, curso("B", 3, bloque(THURSDAY, "09:00", "10:00")));
@@ -195,7 +192,7 @@ public final class PruebasOrdenamiento {
                 List.of(combinacion(5, 2), combinacion(3, 4)), List.of(3, 5));
     }
 
-    // ---- Mayor cantidad de creditos ----
+    // Mayor cantidad de creditos 
 
     private static void masCreditosOrdena() {
         afirmarOrden(new CriterioMasCreditos(),
@@ -204,14 +201,14 @@ public final class PruebasOrdenamiento {
     }
 
     private static void masCreditosEmpate() {
-        // Mismo total con cursos distintos: solo cuenta el total, luego el id
+   
         Combinacion dosCursos = combinacion(4, curso("A", 4), curso("B", 4));
         Combinacion unCurso = combinacion(2, curso("C", 8));
         afirmarOrden(new CriterioMasCreditos(), List.of(dosCursos, combinacion(9, 10), unCurso),
                 List.of(9, 2, 4));
     }
 
-    // ---- Criterios disponibles ----
+    // Criterios disponibles 
 
     private static void criteriosDisponibles() {
         List<CriterioOrden> criterios = CriteriosDisponibles.todos();
@@ -225,7 +222,7 @@ public final class PruebasOrdenamiento {
             criterios.add(new CriterioMasCreditos());
             throw new AssertionError("la lista de criterios debe ser inmutable");
         } catch (UnsupportedOperationException esperado) {
-            // correcto
+            
         }
     }
 
@@ -246,7 +243,7 @@ public final class PruebasOrdenamiento {
         afirmarIgual(3, rechazada.getCreditosTotales(), "los creditos se conservan");
     }
 
-    // ---- Utilidades de construccion ----
+    // Utilidades de construccion 
 
     static Horario bloque(DayOfWeek dia, String inicio, String fin) {
         return new Horario(dia, LocalTime.parse(inicio), LocalTime.parse(fin));
@@ -257,7 +254,7 @@ public final class PruebasOrdenamiento {
                 creditos, "computacion", List.of(bloques));
     }
 
-    /** Combinacion valida con los cursos dados; los creditos se suman. */
+    /** Combinacion valida con los cursos dados */
     static Combinacion combinacion(int id, Curso... cursos) {
         int total = 0;
         for (Curso c : cursos) {
@@ -266,12 +263,12 @@ public final class PruebasOrdenamiento {
         return new Combinacion(id, total, List.of(cursos), true, null, null, null, null, null);
     }
 
-    /** Combinacion sin horarios con un total de creditos dado. */
+    /** Combinacion sin horarios con un total de creditos dado */
     static Combinacion combinacion(int id, int creditos) {
         return combinacion(id, curso("C" + id, creditos));
     }
 
-    // ---- Aserciones ----
+    // Aserciones 
 
     private static void ejecutar(String nombre, Runnable prueba) {
         try {
@@ -294,7 +291,7 @@ public final class PruebasOrdenamiento {
         }
     }
 
-    /** Ordena una copia y compara la secuencia de ids resultante. */
+    /** Ordena una copia y compara la secuencia de ids resultante */
     static void afirmarOrden(CriterioBase criterio, List<Combinacion> entrada, List<Integer> idsEsperados) {
         List<Combinacion> copia = new ArrayList<>(entrada);
         copia.sort(criterio);

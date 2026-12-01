@@ -2,7 +2,7 @@ package ordenamiento;
 
 import modelo.Combinacion;
 
-/** Primero las combinaciones que requieren ir menos dias al TEC. */
+
 public final class CriterioMenosDias extends CriterioBase {
 
     public CriterioMenosDias() {

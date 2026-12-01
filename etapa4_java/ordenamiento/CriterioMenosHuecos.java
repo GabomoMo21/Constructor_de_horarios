@@ -2,7 +2,7 @@ package ordenamiento;
 
 import modelo.Combinacion;
 
-/** Primero las combinaciones con menos minutos libres entre clases del mismo dia. */
+
 public final class CriterioMenosHuecos extends CriterioBase {
 
     public CriterioMenosHuecos() {

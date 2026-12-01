@@ -4,10 +4,6 @@ import java.util.OptionalDouble;
 
 import modelo.Combinacion;
 
-/**
- * Primero las combinaciones cuya primera clase de cada dia empieza, en
- * promedio, mas temprano. Las combinaciones sin bloques horarios van al final.
- */
 public final class CriterioInicioPromedio extends CriterioBase {
 
     public CriterioInicioPromedio() {

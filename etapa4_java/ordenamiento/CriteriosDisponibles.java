@@ -4,10 +4,6 @@ import java.util.List;
 
 import modelo.Contratos.CriterioOrden;
 
-/**
- * Criterios que ofrece el selector de la interfaz. Quien los usa solo conoce
- * {@link CriterioOrden}, por lo que puede intercambiarlos sin saber su clase.
- */
 public final class CriteriosDisponibles {
 
     private CriteriosDisponibles() { }
