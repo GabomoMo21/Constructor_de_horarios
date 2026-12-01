@@ -690,6 +690,33 @@ El proyecto contempla combinaciones con cero créditos, un porcentaje exactament
 
 Las pruebas automatizadas usan `plunit` para reglas, evaluador, exportación e integración. Los ejemplos de entrada están en `etapa3_prolog/tests/fixtures/`, de modo que las políticas y sus resultados se pueden comprobar sin modificar los datos normales del proyecto.
 
+## Etapa 4: criterios de ordenamiento (Java)
+
+### Patrón Strategy y jerarquía
+
+El paquete `ordenamiento` (`etapa4_java/ordenamiento/`) implementa `Contratos.CriterioOrden`, que extiende `Comparator<Combinacion>`. Quien ordena la lista solo conoce esa interfaz, así que se puede cambiar el criterio en tiempo de ejecución sin saber qué clase lo implementa (**Strategy**).
+
+`CriterioBase` es una clase abstracta con un método plantilla `compare`. Primero llama a `compararMetrica`, que cada subclase redefine (polimorfismo). Si las métricas empatan, desempata por `id` ascendente. Así el orden es total y siempre igual para los mismos datos. `CriteriosDisponibles.todos()` entrega los cuatro criterios para el selector de la interfaz.
+
+| Clase | Métrica | Orden |
+|---|---|---|
+| `CriterioMenosDias` | Días distintos de la semana con al menos una clase | Ascendente |
+| `CriterioMenosHuecos` | Minutos libres entre clases del mismo día; los bloques contiguos no suman | Ascendente |
+| `CriterioInicioPromedio` | Promedio de la hora de la **primera clase de cada día** asistido | Ascendente; sin horarios, al final |
+| `CriterioMasCreditos` (criterio del grupo) | `creditos_totales` reportado por Prolog | Descendente |
+
+`MetricasHorario` calcula las métricas a partir de los bloques `Horario` de cada `Curso`. Agrupa los bloques por día y, para los huecos, los ordena por hora de inicio. Las métricas no modifican la `Combinacion`, no recalculan choques y no cambian el veredicto de Prolog. Tampoco separan las combinaciones válidas de las rechazadas: eso lo resuelve la interfaz.
+
+### Dependencia y pruebas
+
+Se requiere **JDK 21** (verificado con Microsoft Build of OpenJDK 21.0.13; en Windows: `winget install Microsoft.OpenJDK.21`). Comprobar la instalación con `javac -version`. Las pruebas no usan bibliotecas externas: `pruebas.PruebasOrdenamiento` revisa cada criterio y sus empates, y termina con código 1 si alguna prueba falla.
+
+```powershell
+cd etapa4_java
+javac -encoding UTF-8 -d ..\build\clases modelo\*.java ordenamiento\*.java pruebas\*.java
+java -cp ..\build\clases pruebas.PruebasOrdenamiento
+```
+
 ## Ejecución y pruebas en Windows
 
 Desde la raíz del repositorio se utilizan **PowerShell**, GCC, Racket y SWI-Prolog. Se requieren `gcc`, `racket`, `raco` y `swipl`. Los scripts incluyen las rutas habituales de instalación de Racket y SWI-Prolog en Windows.

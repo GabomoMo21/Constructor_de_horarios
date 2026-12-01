@@ -13,3 +13,6 @@ __pycache__/
 # Resultados temporales de las etapas
 /datos/salida/combinaciones.json
 /datos/salida/resultados*.json
+
+# Clases compiladas de Java
+/build/
