@@ -16,6 +16,7 @@ import modelo.Curso;
 import modelo.Horario;
 import ordenamiento.CriterioBase;
 import ordenamiento.CriterioInicioPromedio;
+import ordenamiento.CriterioMasCreditos;
 import ordenamiento.CriterioMenosDias;
 import ordenamiento.CriterioMenosHuecos;
 import ordenamiento.MetricasHorario;
@@ -43,6 +44,8 @@ public final class PruebasOrdenamiento {
         ejecutar("inicio promedio usa la primera clase de cada dia", PruebasOrdenamiento::inicioPrimeraClase);
         ejecutar("inicio promedio ordena y deja sin horarios al final", PruebasOrdenamiento::inicioPromedioOrdena);
         ejecutar("inicio promedio desempata por id", PruebasOrdenamiento::inicioPromedioEmpate);
+        ejecutar("mas creditos ordena descendente con creditos cero", PruebasOrdenamiento::masCreditosOrdena);
+        ejecutar("mas creditos desempata por id", PruebasOrdenamiento::masCreditosEmpate);
 
         System.out.println(aprobadas + " pruebas aprobadas, " + fallidas.size() + " fallidas");
         for (String falla : fallidas) {
@@ -184,6 +187,22 @@ public final class PruebasOrdenamiento {
         afirmarOrden(new CriterioInicioPromedio(), List.of(dosDias, unDia), List.of(6, 8));
         afirmarOrden(new CriterioInicioPromedio(),
                 List.of(combinacion(5, 2), combinacion(3, 4)), List.of(3, 5));
+    }
+
+    // ---- Mayor cantidad de creditos ----
+
+    private static void masCreditosOrdena() {
+        afirmarOrden(new CriterioMasCreditos(),
+                List.of(combinacion(1, 0), combinacion(2, 12), combinacion(3, 7)),
+                List.of(2, 3, 1));
+    }
+
+    private static void masCreditosEmpate() {
+        // Mismo total con cursos distintos: solo cuenta el total, luego el id
+        Combinacion dosCursos = combinacion(4, curso("A", 4), curso("B", 4));
+        Combinacion unCurso = combinacion(2, curso("C", 8));
+        afirmarOrden(new CriterioMasCreditos(), List.of(dosCursos, combinacion(9, 10), unCurso),
+                List.of(9, 2, 4));
     }
 
     // ---- Utilidades de construccion ----
