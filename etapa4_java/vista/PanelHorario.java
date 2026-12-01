@@ -364,7 +364,7 @@ public class PanelHorario extends JPanel implements Contratos.Observador {
 
             texto.dispose();
             bloques.put(new Rectangle(x, y, ancho, alto),
-                curso.getCodigo() + " - " + curso.getNombre()
+                curso.getCodigo() + " - " + TextosVista.nombreCurso(curso.getNombre())
                 + " | Grupo " + curso.getGrupo()
                 + " | " + horas);
         }
@@ -374,7 +374,7 @@ public class PanelHorario extends JPanel implements Contratos.Observador {
             List<String> lineas = new ArrayList<>();
             lineas.add(curso.getCodigo());
             lineas.add("Grupo " + curso.getGrupo());
-            lineas.addAll(dividirTexto(curso.getNombre(), dibujo, anchoDisponible));
+            lineas.addAll(dividirTexto(TextosVista.nombreCurso(curso.getNombre()), dibujo, anchoDisponible));
             lineas.add(horario.getInicio() + " - " + horario.getFin());
             return lineas;
         }
