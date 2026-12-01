@@ -6,11 +6,14 @@ import modelo.Contratos;
 import javax.swing.*;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
+import java.awt.Font;
 import java.util.List;
 import java.util.function.IntConsumer;
 
 public class PanelCombinaciones extends JPanel
         implements Contratos.Observador {
+
+    private static final int ANCHO_CELDA = 220;
 
     private final DefaultListModel<Combinacion> modeloLista;
     private final JList<Combinacion> lista;
@@ -24,8 +27,11 @@ public class PanelCombinaciones extends JPanel
 
         setLayout(new BorderLayout());
 
-        setBorder(BorderFactory.createTitledBorder(
-            "Combinaciones disponibles"
+        setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createTitledBorder(
+                "Combinaciones disponibles"
+            ),
+            BorderFactory.createEmptyBorder(4, 4, 4, 4)
         ));
 
         modeloLista = new DefaultListModel<>();
@@ -35,24 +41,59 @@ public class PanelCombinaciones extends JPanel
             ListSelectionModel.SINGLE_SELECTION
         );
 
-        DefaultListCellRenderer renderer =
-            new DefaultListCellRenderer();
+        lista.setFixedCellWidth(ANCHO_CELDA);
+        lista.setToolTipText("");
+
+        JTextArea renderer = new JTextArea();
+
+        renderer.setLineWrap(true);
+        renderer.setWrapStyleWord(true);
+        renderer.setEditable(false);
+        renderer.setOpaque(true);
+
+        renderer.setBorder(
+            BorderFactory.createEmptyBorder(4, 4, 4, 4)
+        );
 
         lista.setCellRenderer(
             (componente, combinacion, indice, seleccionada, foco) -> {
 
-                JLabel etiqueta = (JLabel)
-                    renderer.getListCellRendererComponent(
-                        componente,
-                        combinacion,
-                        indice,
-                        seleccionada,
-                        foco
+                String texto = textoCombinacion(combinacion);
+
+                renderer.setText(texto);
+                renderer.setToolTipText(texto);
+
+                renderer.setFont(
+                    componente.getFont().deriveFont(Font.PLAIN)
+                );
+
+                if (seleccionada) {
+
+                    renderer.setBackground(
+                        componente.getSelectionBackground()
                     );
 
-                etiqueta.setText(textoCombinacion(combinacion));
+                    renderer.setForeground(
+                        componente.getSelectionForeground()
+                    );
 
-                return etiqueta;
+                } else {
+
+                    renderer.setBackground(
+                        componente.getBackground()
+                    );
+
+                    renderer.setForeground(
+                        componente.getForeground()
+                    );
+                }
+
+                renderer.setSize(
+                    ANCHO_CELDA,
+                    Short.MAX_VALUE
+                );
+
+                return renderer;
             }
         );
 
@@ -68,10 +109,14 @@ public class PanelCombinaciones extends JPanel
             }
         });
 
-        JScrollPane desplazamiento = new JScrollPane(lista);
+        JScrollPane desplazamiento = new JScrollPane(
+            lista,
+            JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+            JScrollPane.HORIZONTAL_SCROLLBAR_NEVER
+        );
 
         desplazamiento.setPreferredSize(
-            new Dimension(320, 250)
+            new Dimension(250, 250)
         );
 
         add(desplazamiento, BorderLayout.CENTER);
@@ -86,23 +131,33 @@ public class PanelCombinaciones extends JPanel
         String texto = "Combinación " + combinacion.getId();
 
         if (combinacion.isCumple()) {
-            texto += " - Válida";
-        } else {
-            texto += " - Rechazada";
-
-            String regla = combinacion.getReglaRechazo();
-            String detalle = combinacion.getDetalleRechazo();
-
-            if (regla != null && !regla.isBlank()) {
-                texto += " - " + regla;
-            }
-
-            if (detalle != null && !detalle.isBlank()) {
-                texto += ": " + detalle;
-            }
+            return texto + " - Válida";
         }
 
-        return texto.replace('\n', ' ').replace('\r', ' ');
+        texto += " - Rechazada";
+
+        String regla = combinacion.getReglaRechazo();
+        String detalle = combinacion.getDetalleRechazo();
+
+        boolean tieneRegla =
+            regla != null && !regla.isBlank();
+
+        boolean tieneDetalle =
+            detalle != null && !detalle.isBlank();
+
+        if (tieneRegla) {
+            texto += "\n" + regla;
+        }
+
+        if (tieneDetalle) {
+            texto += "\n" + detalle;
+        }
+
+        if (!tieneRegla && !tieneDetalle) {
+            texto += "\nSin razón especificada";
+        }
+
+        return texto;
     }
 
     @Override

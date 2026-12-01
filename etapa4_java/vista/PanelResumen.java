@@ -17,16 +17,22 @@ public class PanelResumen extends JPanel
 
     public PanelResumen() {
 
-        setLayout(new BorderLayout(5, 5));
-        setBorder(BorderFactory.createTitledBorder(
-            "Resumen de la combinación"
+        setLayout(new BorderLayout(20, 5));
+
+        setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createTitledBorder(
+                "Resumen de la combinación"
+            ),
+            BorderFactory.createEmptyBorder(5, 8, 8, 8)
         ));
 
         identificador = new JLabel("-");
         creditos = new JLabel("-");
         estado = new JLabel("Sin selección");
 
-        JPanel informacion = new JPanel(new GridLayout(3, 2, 5, 5));
+        JPanel informacion = new JPanel(
+            new GridLayout(3, 2, 8, 5)
+        );
 
         informacion.add(new JLabel("Combinación:"));
         informacion.add(identificador);
@@ -41,8 +47,11 @@ public class PanelResumen extends JPanel
         razon.setEditable(false);
         razon.setLineWrap(true);
         razon.setWrapStyleWord(true);
+        razon.setFont(UIManager.getFont("Label.font"));
 
-        JPanel panelRazon = new JPanel(new BorderLayout());
+        JPanel panelRazon = new JPanel(
+            new BorderLayout(0, 4)
+        );
 
         panelRazon.add(
             new JLabel("Razón de rechazo:"),
@@ -54,7 +63,7 @@ public class PanelResumen extends JPanel
             BorderLayout.CENTER
         );
 
-        add(informacion, BorderLayout.NORTH);
+        add(informacion, BorderLayout.WEST);
         add(panelRazon, BorderLayout.CENTER);
     }
 
@@ -85,9 +94,12 @@ public class PanelResumen extends JPanel
         );
 
         if (combinacion.isCumple()) {
+
             estado.setText("Válida");
             razon.setText("Ninguna");
+
         } else {
+
             estado.setText("Rechazada");
 
             String regla = combinacion.getReglaRechazo();
@@ -100,9 +112,11 @@ public class PanelResumen extends JPanel
             }
 
             if (detalle != null && !detalle.isBlank()) {
+
                 if (!mensaje.isEmpty()) {
                     mensaje += "\n";
                 }
+
                 mensaje += detalle;
             }
 
@@ -110,5 +124,7 @@ public class PanelResumen extends JPanel
                 ? "Sin razón especificada"
                 : mensaje);
         }
+
+        razon.setCaretPosition(0);
     }
 }

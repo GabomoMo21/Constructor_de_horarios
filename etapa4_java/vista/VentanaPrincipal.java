@@ -1,6 +1,7 @@
 package vista;
 
-import javax.swing.JFrame;
+import javax.swing.*;
+import javax.swing.border.EmptyBorder;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.BasicStroke;
@@ -24,23 +25,34 @@ public class VentanaPrincipal extends JFrame {
             Contratos.EstadoAplicacion controlador,
             List<Contratos.CriterioOrden> criterios) {
 
+        configurarApariencia();
+
         setTitle("CEmestre - Constructor de horarios");
-        setSize(1000, 650);
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-        setLocationRelativeTo(null);
         setIconImage(crearIcono());
 
-        setLayout(new BorderLayout());
+        JPanel contenido = new JPanel(
+            new BorderLayout(8, 8)
+        );
+
+        contenido.setBorder(new EmptyBorder(8, 8, 8, 8));
+
+        setContentPane(contenido);
 
         panelResumen = new PanelResumen();
         panelCombinaciones = new PanelCombinaciones();
         panelOrdenamiento = new PanelOrdenamiento();
         panelHorario = new PanelHorario();
 
-        add(panelResumen, BorderLayout.SOUTH);
-        add(panelCombinaciones, BorderLayout.WEST);
-        add(panelOrdenamiento, BorderLayout.NORTH);
-        add(panelHorario, BorderLayout.CENTER);
+        contenido.add(panelResumen, BorderLayout.SOUTH);
+        contenido.add(panelCombinaciones, BorderLayout.WEST);
+        contenido.add(panelOrdenamiento, BorderLayout.NORTH);
+        contenido.add(panelHorario, BorderLayout.CENTER);
+
+        SwingUtilities.updateComponentTreeUI(this);
+
+        setSize(1000, 650);
+        setLocationRelativeTo(null);
 
         panelOrdenamiento.setCriterios(criterios);
 
@@ -80,6 +92,22 @@ public class VentanaPrincipal extends JFrame {
                 }
             }
         });
+    }
+
+    private void configurarApariencia() {
+
+        try {
+
+            UIManager.setLookAndFeel(
+                UIManager.getSystemLookAndFeelClassName()
+            );
+
+        } catch (Exception e) {
+
+            System.err.println(
+                "No se pudo aplicar el estilo del sistema."
+            );
+        }
     }
 
     private BufferedImage crearIcono() {
