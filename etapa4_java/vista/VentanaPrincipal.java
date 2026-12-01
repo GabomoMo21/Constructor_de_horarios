@@ -6,9 +6,16 @@ import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.BasicStroke;
 import java.awt.RenderingHints;
+import java.awt.BorderLayout;
 import java.awt.image.BufferedImage;
+import java.util.List;
+
+import modelo.Combinacion;
+import modelo.Contratos;
 
 public class VentanaPrincipal extends JFrame {
+
+    private final PanelResumen panelResumen;
 
     public VentanaPrincipal() {
         setTitle("CEmestre - Constructor de horarios");
@@ -16,6 +23,12 @@ public class VentanaPrincipal extends JFrame {
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
         setIconImage(crearIcono());
+
+        setLayout(new BorderLayout());
+
+        panelResumen = new PanelResumen();
+
+        add(panelResumen, BorderLayout.SOUTH);
     }
 
     private BufferedImage crearIcono() {
@@ -54,7 +67,34 @@ public class VentanaPrincipal extends JFrame {
 
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
+
             VentanaPrincipal ventana = new VentanaPrincipal();
+
+            if (args.length > 0) {
+
+                boolean cumple = args[0].equals("valida");
+
+                Combinacion ejemplo = new Combinacion(
+                    1,
+                    18,
+                    List.of(),
+                    cumple,
+                    cumple ? null : "Límite por área",
+                    cumple ? null : "Límite de créditos por área excedido.",
+                    null,
+                    null,
+                    null
+                );
+
+                Contratos.EstadoVista estado = new Contratos.EstadoVista(
+                    List.of(ejemplo),
+                    ejemplo,
+                    "Prueba"
+                );
+
+                ventana.panelResumen.actualizar(estado);
+            }
+
             ventana.setVisible(true);
         });
     }
