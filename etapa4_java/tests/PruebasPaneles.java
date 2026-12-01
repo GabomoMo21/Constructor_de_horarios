@@ -1,0 +1,377 @@
+package tests;
+
+import modelo.Combinacion;
+import modelo.Contratos;
+import modelo.Curso;
+import modelo.Horario;
+
+import vista.PanelResumen;
+import vista.PanelCombinaciones;
+import vista.PanelOrdenamiento;
+import vista.PanelHorario;
+
+import javax.swing.*;
+import java.awt.Component;
+import java.awt.Container;
+import java.awt.Graphics2D;
+import java.awt.event.MouseEvent;
+import java.awt.image.BufferedImage;
+import java.time.DayOfWeek;
+import java.time.LocalTime;
+import java.util.List;
+
+public class PruebasPaneles {
+
+    private static int aprobadas = 0;
+
+    private static final Combinacion VALIDA =
+        new Combinacion(
+            1, 0, List.of(), true,
+            null, null, null, null, null
+        );
+
+    private static final Combinacion RECHAZADA =
+        new Combinacion(
+            2, 0, List.of(), false,
+            "Límite por área",
+            "Límite de créditos excedido.",
+            null, null, null
+        );
+
+    private static final Combinacion SIN_RAZON =
+        new Combinacion(
+            3, 0, List.of(), false,
+            null, null, null, null, null
+        );
+
+    private static void verificar(
+            boolean condicion, String nombre) {
+
+        if (!condicion) {
+            throw new AssertionError(nombre);
+        }
+
+        aprobadas++;
+
+        System.out.println("[OK] " + nombre);
+    }
+
+    private static <T extends Component> T buscar(
+            Container contenedor, Class<T> tipo) {
+
+        for (Component componente : contenedor.getComponents()) {
+
+            if (tipo.isInstance(componente)) {
+                return tipo.cast(componente);
+            }
+
+            if (componente instanceof Container) {
+
+                T encontrado = buscar(
+                    (Container) componente,
+                    tipo
+                );
+
+                if (encontrado != null) {
+                    return encontrado;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private static Contratos.EstadoVista estado(
+            List<Combinacion> lista,
+            Combinacion seleccionada,
+            String criterio) {
+
+        return new Contratos.EstadoVista(
+            lista, seleccionada, criterio
+        );
+    }
+
+    private static void probarResumen() {
+
+        PanelResumen panel = new PanelResumen();
+
+        JTextArea razon = buscar(panel, JTextArea.class);
+
+        List<Combinacion> lista = List.of(
+            VALIDA, RECHAZADA, SIN_RAZON
+        );
+
+        panel.actualizar(estado(lista, VALIDA, "Prueba"));
+
+        verificar(
+            razon.getText().equals("Ninguna"),
+            "Resumen de combinación válida"
+        );
+
+        panel.actualizar(estado(lista, RECHAZADA, "Prueba"));
+
+        verificar(
+            razon.getText().contains("Límite por área")
+                && razon.getText().contains(
+                    "Límite de créditos excedido."
+                ),
+            "Resumen de combinación rechazada"
+        );
+
+        panel.actualizar(estado(lista, SIN_RAZON, "Prueba"));
+
+        verificar(
+            razon.getText().equals("Sin razón especificada"),
+            "Combinación rechazada sin razón"
+        );
+
+        panel.actualizar(estado(lista, null, "Prueba"));
+
+        verificar(
+            razon.getText().isEmpty(),
+            "Resumen sin selección"
+        );
+    }
+
+    private static void probarCombinaciones() {
+
+        PanelCombinaciones panel = new PanelCombinaciones();
+
+        JList<?> lista = buscar(panel, JList.class);
+
+        int[] seleccion = {0};
+        int[] eventos = {0};
+
+        panel.setAccionSeleccion(id -> {
+            seleccion[0] = id;
+            eventos[0]++;
+        });
+
+        panel.actualizar(
+            estado(List.of(VALIDA, RECHAZADA), null, "Prueba")
+        );
+
+        verificar(
+            lista.getModel().getSize() == 2,
+            "Carga de combinaciones"
+        );
+
+        lista.setSelectedIndex(1);
+
+        verificar(
+            seleccion[0] == 2 && eventos[0] == 1,
+            "Comunicación de la selección"
+        );
+
+        panel.actualizar(
+            estado(
+                List.of(RECHAZADA, VALIDA),
+                RECHAZADA,
+                "Prueba"
+            )
+        );
+
+        verificar(
+            lista.getSelectedIndex() == 0
+                && lista.getSelectedValue() == RECHAZADA,
+            "Conservar selección al cambiar el orden"
+        );
+
+        verificar(
+            eventos[0] == 1,
+            "Actualización sin eventos adicionales"
+        );
+
+        panel.actualizar(
+            estado(List.of(), null, "Prueba")
+        );
+
+        verificar(
+            lista.getModel().getSize() == 0
+                && lista.getSelectedIndex() == -1,
+            "Lista de combinaciones vacía"
+        );
+    }
+
+    private static Contratos.CriterioOrden criterio(
+            String nombre) {
+
+        return new Contratos.CriterioOrden() {
+
+            @Override
+            public String getNombre() {
+                return nombre;
+            }
+
+            @Override
+            public int compare(Combinacion a, Combinacion b) {
+                return 0;
+            }
+        };
+    }
+
+    private static void probarOrdenamiento() {
+
+        PanelOrdenamiento panel = new PanelOrdenamiento();
+
+        JComboBox<?> selector =
+            buscar(panel, JComboBox.class);
+
+        Contratos.CriterioOrden primero =
+            criterio("Primer criterio");
+
+        Contratos.CriterioOrden segundo =
+            criterio("Segundo criterio");
+
+        int[] eventos = {0};
+
+        panel.setAccionCriterio(c -> eventos[0]++);
+
+        panel.setCriterios(List.of(primero, segundo));
+
+        verificar(
+            selector.getItemCount() == 2,
+            "Carga de criterios"
+        );
+
+        panel.actualizar(
+            estado(List.of(), null, primero.getNombre())
+        );
+
+        verificar(
+            selector.getSelectedItem() == primero
+                && eventos[0] == 0,
+            "Sincronización del criterio activo"
+        );
+
+        selector.setSelectedIndex(1);
+
+        verificar(
+            selector.getSelectedItem() == segundo
+                && eventos[0] == 1,
+            "Comunicación del cambio de criterio"
+        );
+    }
+
+    private static void dibujar(JComponent componente) {
+
+        componente.setSize(componente.getPreferredSize());
+
+        BufferedImage imagen = new BufferedImage(
+            componente.getWidth(),
+            componente.getHeight(),
+            BufferedImage.TYPE_INT_RGB
+        );
+
+        Graphics2D dibujo = imagen.createGraphics();
+
+        componente.paint(dibujo);
+
+        dibujo.dispose();
+    }
+
+    private static String consultarBloque(
+            JComponent cuadricula, int x, int y) {
+
+        MouseEvent evento = new MouseEvent(
+            cuadricula,
+            MouseEvent.MOUSE_MOVED,
+            System.currentTimeMillis(),
+            0, x, y, 0, false
+        );
+
+        return cuadricula.getToolTipText(evento);
+    }
+
+    private static void probarHorario() {
+
+        PanelHorario panel = new PanelHorario();
+
+        Curso curso = new Curso(
+            "Ingeniería en Computadores",
+            "CE9999",
+            "Curso de prueba con un nombre bastante extenso",
+            1,
+            3,
+            "Computación",
+            List.of(
+                new Horario(
+                    DayOfWeek.MONDAY,
+                    LocalTime.of(6, 15),
+                    LocalTime.of(6, 45)
+                ),
+                new Horario(
+                    DayOfWeek.SUNDAY,
+                    LocalTime.of(22, 30),
+                    LocalTime.of(23, 0)
+                )
+            )
+        );
+
+        Combinacion combinacion = new Combinacion(
+            4, 3, List.of(curso), true,
+            null, null, null, null, null
+        );
+
+        JScrollPane desplazamiento =
+            buscar(panel, JScrollPane.class);
+
+        JComponent cuadricula = (JComponent)
+            desplazamiento.getViewport().getView();
+
+        panel.actualizar(
+            estado(
+                List.of(combinacion),
+                combinacion,
+                "Prueba"
+            )
+        );
+
+        dibujar(cuadricula);
+
+        String lunes = consultarBloque(
+            cuadricula, 70, 65
+        );
+
+        verificar(
+            lunes != null && lunes.contains(curso.getNombre()),
+            "Bloque temprano y nombre completo"
+        );
+
+        String domingo = consultarBloque(
+            cuadricula, 970, 1690
+        );
+
+        verificar(
+            domingo != null && domingo.contains("22:30 - 23:00"),
+            "Bloque nocturno en domingo"
+        );
+
+        panel.actualizar(
+            estado(List.of(), null, "Prueba")
+        );
+
+        dibujar(cuadricula);
+
+        verificar(
+            consultarBloque(cuadricula, 70, 65) == null,
+            "Eliminar bloques cuando no hay selección"
+        );
+    }
+
+    public static void main(String[] args) throws Exception {
+
+        SwingUtilities.invokeAndWait(() -> {
+
+            probarResumen();
+            probarCombinaciones();
+            probarOrdenamiento();
+            probarHorario();
+
+            System.out.println();
+            System.out.println(
+                "Pruebas aprobadas: " + aprobadas
+            );
+        });
+    }
+}
