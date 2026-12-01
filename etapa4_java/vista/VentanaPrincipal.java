@@ -9,9 +9,13 @@ import java.awt.RenderingHints;
 import java.awt.BorderLayout;
 import java.awt.image.BufferedImage;
 import java.util.List;
+import java.time.DayOfWeek;
+import java.time.LocalTime;
 
 import modelo.Combinacion;
 import modelo.Contratos;
+import modelo.Curso;
+import modelo.Horario;
 
 public class VentanaPrincipal extends JFrame {
 
@@ -102,18 +106,99 @@ public class VentanaPrincipal extends JFrame {
 
             VentanaPrincipal ventana = new VentanaPrincipal();
 
+            Curso paradigmas1 = new Curso(
+                "Ingeniería en Computadores",
+                "CE1106",
+                "Paradigmas de Programación",
+                1,
+                3,
+                "Computación",
+                List.of(
+                    new Horario(
+                        DayOfWeek.MONDAY,
+                        LocalTime.of(7, 30),
+                        LocalTime.of(9, 20)
+                    ),
+                    new Horario(
+                        DayOfWeek.WEDNESDAY,
+                        LocalTime.of(7, 30),
+                        LocalTime.of(9, 20)
+                    )
+                )
+            );
+
+            Curso paradigmas2 = new Curso(
+                "Ingeniería en Computadores",
+                "CE1106",
+                "Paradigmas de Programación",
+                2,
+                3,
+                "Computación",
+                List.of(
+                    new Horario(
+                        DayOfWeek.MONDAY,
+                        LocalTime.of(12, 30),
+                        LocalTime.of(14, 20)
+                    ),
+                    new Horario(
+                        DayOfWeek.WEDNESDAY,
+                        LocalTime.of(12, 30),
+                        LocalTime.of(14, 20)
+                    )
+                )
+            );
+
+            Curso ecuaciones = new Curso(
+                "Ingeniería en Computadores",
+                "MA2105",
+                "Ecuaciones Diferenciales",
+                2,
+                4,
+                "Matemática",
+                List.of(
+                    new Horario(
+                        DayOfWeek.TUESDAY,
+                        LocalTime.of(10, 30),
+                        LocalTime.of(12, 20)
+                    ),
+                    new Horario(
+                        DayOfWeek.THURSDAY,
+                        LocalTime.of(10, 30),
+                        LocalTime.of(12, 20)
+                    )
+                )
+            );
+
+            Curso circuitos = new Curso(
+                "Ingeniería en Computadores",
+                "CE2103",
+                "Circuitos Eléctricos",
+                1,
+                3,
+                "Electrónica",
+                List.of(
+                    new Horario(
+                        DayOfWeek.FRIDAY,
+                        LocalTime.of(8, 30),
+                        LocalTime.of(10, 20)
+                    )
+                )
+            );
+
             Combinacion combinacion1 = new Combinacion(
-                1, 16, List.of(), true,
+                1, 3, List.of(paradigmas1), true,
                 null, null, null, null, null
             );
 
             Combinacion combinacion2 = new Combinacion(
-                2, 18, List.of(), true,
+                2, 7, List.of(paradigmas2, ecuaciones), true,
                 null, null, null, null, null
             );
 
             Combinacion combinacion3 = new Combinacion(
-                3, 20, List.of(), false,
+                3, 10,
+                List.of(paradigmas1, ecuaciones, circuitos),
+                false,
                 "Límite por área",
                 "Límite de créditos por área excedido.",
                 null, null, null
@@ -153,6 +238,7 @@ public class VentanaPrincipal extends JFrame {
                     ventana.panelCombinaciones.actualizar(estado);
                     ventana.panelResumen.actualizar(estado);
                     ventana.panelOrdenamiento.actualizar(estado);
+                    ventana.panelHorario.actualizar(estado);
                 }
             }
 
