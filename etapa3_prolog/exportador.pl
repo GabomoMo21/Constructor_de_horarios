@@ -97,7 +97,7 @@ razon_json(limite_area(Area, Cantidad), JSON) :-
              area:Area, cantidad:Cantidad}.
 razon_json(balance(Carrera, Porcentaje), JSON) :-
     !,
-    format(string(Detalle), '~w supera el maximo de ~w%% de creditos',
+    format(string(Detalle), '~w supera el máximo de ~w% de créditos',
            [Carrera, Porcentaje]),
     JSON = _{regla:"balance", detalle:Detalle,
              carrera:Carrera, porcentaje:Porcentaje}.
