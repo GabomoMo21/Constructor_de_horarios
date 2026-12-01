@@ -102,7 +102,7 @@ public class PanelResumen extends JPanel
 
             estado.setText("Rechazada");
 
-            String regla = combinacion.getReglaRechazo();
+            String regla = TextosVista.nombreRegla(combinacion.getReglaRechazo());
             String detalle = combinacion.getDetalleRechazo();
 
             String mensaje = "";

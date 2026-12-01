@@ -6,6 +6,7 @@ import modelo.Contratos;
 import javax.swing.*;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
+import java.awt.Color;
 import java.awt.Font;
 import java.util.List;
 import java.util.function.IntConsumer;
@@ -44,54 +45,68 @@ public class PanelCombinaciones extends JPanel
         lista.setFixedCellWidth(ANCHO_CELDA);
         lista.setToolTipText("");
 
-        JTextArea renderer = new JTextArea();
-
-        renderer.setLineWrap(true);
-        renderer.setWrapStyleWord(true);
-        renderer.setEditable(false);
+        JPanel renderer = new JPanel(new BorderLayout(0, 5));
         renderer.setOpaque(true);
+        renderer.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createMatteBorder(0, 0, 1, 0,
+                new Color(220, 220, 220)),
+            BorderFactory.createEmptyBorder(5, 5, 5, 5)
+        ));
 
-        renderer.setBorder(
-            BorderFactory.createEmptyBorder(4, 4, 4, 4)
-        );
+        JLabel titulo = new JLabel();
+        JTextArea regla = crearTexto();
+        JTextArea detalle = crearTexto();
+
+        JPanel motivo = new JPanel(new BorderLayout(0, 3));
+        motivo.setOpaque(false);
+        motivo.setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 0));
+        motivo.add(regla, BorderLayout.NORTH);
+        motivo.add(detalle, BorderLayout.CENTER);
+
+        renderer.add(titulo, BorderLayout.NORTH);
+        renderer.add(motivo, BorderLayout.CENTER);
 
         lista.setCellRenderer(
             (componente, combinacion, indice, seleccionada, foco) -> {
 
-                String texto = textoCombinacion(combinacion);
+                titulo.setText("Combinación " + combinacion.getId()
+                    + (combinacion.isCumple() ? " - Válida" : " - Rechazada"));
 
-                renderer.setText(texto);
-                renderer.setToolTipText(texto);
+                Font fuente = componente.getFont().deriveFont(Font.PLAIN);
+                titulo.setFont(fuente.deriveFont(Font.BOLD));
+                regla.setFont(fuente);
+                detalle.setFont(fuente);
 
-                renderer.setFont(
-                    componente.getFont().deriveFont(Font.PLAIN)
-                );
+                String nombreRegla = TextosVista.nombreRegla(
+                    combinacion.getReglaRechazo());
+                String explicacion = combinacion.getDetalleRechazo();
+                boolean tieneRegla = nombreRegla != null && !nombreRegla.isBlank();
+                boolean tieneDetalle = explicacion != null && !explicacion.isBlank();
 
-                if (seleccionada) {
-
-                    renderer.setBackground(
-                        componente.getSelectionBackground()
-                    );
-
-                    renderer.setForeground(
-                        componente.getSelectionForeground()
-                    );
-
-                } else {
-
-                    renderer.setBackground(
-                        componente.getBackground()
-                    );
-
-                    renderer.setForeground(
-                        componente.getForeground()
-                    );
+                if (!tieneRegla && !tieneDetalle) {
+                    explicacion = "Sin razón especificada";
+                    tieneDetalle = true;
                 }
 
-                renderer.setSize(
-                    ANCHO_CELDA,
-                    Short.MAX_VALUE
-                );
+                motivo.setVisible(!combinacion.isCumple());
+                regla.setVisible(!combinacion.isCumple() && tieneRegla);
+                detalle.setVisible(!combinacion.isCumple() && tieneDetalle);
+
+                ajustarTexto(regla, tieneRegla ? nombreRegla : "");
+                ajustarTexto(detalle, tieneDetalle ? explicacion : "");
+
+                Color fondo = seleccionada
+                    ? componente.getSelectionBackground()
+                    : componente.getBackground();
+                Color texto = seleccionada
+                    ? componente.getSelectionForeground()
+                    : componente.getForeground();
+
+                renderer.setBackground(fondo);
+                titulo.setForeground(texto);
+                regla.setForeground(texto);
+                detalle.setForeground(texto);
+                renderer.setToolTipText(textoCombinacion(combinacion));
 
                 return renderer;
             }
@@ -122,6 +137,24 @@ public class PanelCombinaciones extends JPanel
         add(desplazamiento, BorderLayout.CENTER);
     }
 
+    private JTextArea crearTexto() {
+        JTextArea texto = new JTextArea();
+        texto.setLineWrap(true);
+        texto.setWrapStyleWord(true);
+        texto.setEditable(false);
+        texto.setOpaque(false);
+        texto.setBorder(BorderFactory.createEmptyBorder());
+        return texto;
+    }
+
+    private void ajustarTexto(JTextArea texto, String contenido) {
+        int ancho = ANCHO_CELDA - 20;
+        texto.setText(contenido);
+        texto.setPreferredSize(null);
+        texto.setSize(ancho, Short.MAX_VALUE);
+        texto.setPreferredSize(new Dimension(ancho, texto.getPreferredSize().height));
+    }
+
     public void setAccionSeleccion(IntConsumer accion) {
         accionSeleccion = accion;
     }
@@ -136,7 +169,7 @@ public class PanelCombinaciones extends JPanel
 
         texto += " - Rechazada";
 
-        String regla = combinacion.getReglaRechazo();
+        String regla = TextosVista.nombreRegla(combinacion.getReglaRechazo());
         String detalle = combinacion.getDetalleRechazo();
 
         boolean tieneRegla =
