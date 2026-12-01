@@ -16,6 +16,7 @@ import modelo.Curso;
 import modelo.Horario;
 import ordenamiento.CriterioBase;
 import ordenamiento.CriterioMenosDias;
+import ordenamiento.CriterioMenosHuecos;
 import ordenamiento.MetricasHorario;
 
 /**
@@ -34,6 +35,10 @@ public final class PruebasOrdenamiento {
         ejecutar("dias en el TEC cuenta dias distintos", PruebasOrdenamiento::diasCuentaDiasDistintos);
         ejecutar("menos dias ordena ascendente", PruebasOrdenamiento::menosDiasOrdena);
         ejecutar("menos dias desempata por id", PruebasOrdenamiento::menosDiasEmpate);
+        ejecutar("bloques contiguos no generan hueco", PruebasOrdenamiento::huecosContiguos);
+        ejecutar("huecos se suman por dia aunque esten desordenados", PruebasOrdenamiento::huecosVariosDias);
+        ejecutar("menos huecos ordena ascendente", PruebasOrdenamiento::menosHuecosOrdena);
+        ejecutar("menos huecos desempata por id", PruebasOrdenamiento::menosHuecosEmpate);
 
         System.out.println(aprobadas + " pruebas aprobadas, " + fallidas.size() + " fallidas");
         for (String falla : fallidas) {
@@ -107,6 +112,44 @@ public final class PruebasOrdenamiento {
         CriterioMenosDias criterio = new CriterioMenosDias();
         afirmar(criterio.compare(lunesMiercoles, martesJueves) < 0, "con 2 dias cada una gana el id menor");
         afirmarOrden(criterio, List.of(martesJueves, lunesMiercoles), List.of(4, 7));
+    }
+
+    // ---- Menos huecos ----
+
+    private static void huecosContiguos() {
+        Combinacion c = combinacion(1,
+                curso("A", 3, bloque(MONDAY, "07:30", "09:20")),
+                curso("B", 3, bloque(MONDAY, "09:20", "11:00")));
+        afirmarIgual(0L, new MetricasHorario(c).getMinutosHuecos(), "07:30-09:20 y 09:20-11:00");
+        afirmarIgual(0L, new MetricasHorario(combinacion(2, 3)).getMinutosHuecos(), "sin bloques");
+    }
+
+    private static void huecosVariosDias() {
+        // Lunes: 07:30-09:20, (40 min), 10:00-11:50, (70 min), 13:00-14:50 -> 110
+        // Martes: 08:00-09:00, (60 min), 10:00-11:00 -> 60; un solo bloque el miercoles -> 0
+        Combinacion c = combinacion(1,
+                curso("A", 3, bloque(MONDAY, "13:00", "14:50"), bloque(TUESDAY, "10:00", "11:00")),
+                curso("B", 3, bloque(MONDAY, "07:30", "09:20"), bloque(WEDNESDAY, "07:00", "08:00")),
+                curso("C", 3, bloque(MONDAY, "10:00", "11:50"), bloque(TUESDAY, "08:00", "09:00")));
+        afirmarIgual(170L, new MetricasHorario(c).getMinutosHuecos(), "110 del lunes + 60 del martes");
+    }
+
+    private static void menosHuecosOrdena() {
+        Combinacion hueco120 = combinacion(1, curso("A", 3,
+                bloque(MONDAY, "07:00", "08:00"), bloque(MONDAY, "10:00", "11:00")));
+        Combinacion sinHueco = combinacion(2, curso("B", 3,
+                bloque(MONDAY, "07:00", "08:00"), bloque(TUESDAY, "10:00", "11:00")));
+        Combinacion hueco30 = combinacion(3, curso("C", 3,
+                bloque(FRIDAY, "07:00", "08:00"), bloque(FRIDAY, "08:30", "09:00")));
+        afirmarOrden(new CriterioMenosHuecos(), List.of(hueco120, sinHueco, hueco30), List.of(2, 3, 1));
+    }
+
+    private static void menosHuecosEmpate() {
+        Combinacion a = combinacion(9, curso("A", 3,
+                bloque(MONDAY, "07:00", "08:00"), bloque(MONDAY, "09:00", "10:00")));
+        Combinacion b = combinacion(5, curso("B", 3,
+                bloque(THURSDAY, "13:00", "14:00"), bloque(THURSDAY, "15:00", "16:00")));
+        afirmarOrden(new CriterioMenosHuecos(), List.of(a, b), List.of(5, 9));
     }
 
     // ---- Utilidades de construccion ----
