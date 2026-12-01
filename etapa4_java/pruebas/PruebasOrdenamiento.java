@@ -9,9 +9,12 @@ import static java.time.DayOfWeek.WEDNESDAY;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import modelo.Combinacion;
+import modelo.Contratos.CriterioOrden;
 import modelo.Curso;
 import modelo.Horario;
 import ordenamiento.CriterioBase;
@@ -19,6 +22,7 @@ import ordenamiento.CriterioInicioPromedio;
 import ordenamiento.CriterioMasCreditos;
 import ordenamiento.CriterioMenosDias;
 import ordenamiento.CriterioMenosHuecos;
+import ordenamiento.CriteriosDisponibles;
 import ordenamiento.MetricasHorario;
 
 /**
@@ -46,6 +50,8 @@ public final class PruebasOrdenamiento {
         ejecutar("inicio promedio desempata por id", PruebasOrdenamiento::inicioPromedioEmpate);
         ejecutar("mas creditos ordena descendente con creditos cero", PruebasOrdenamiento::masCreditosOrdena);
         ejecutar("mas creditos desempata por id", PruebasOrdenamiento::masCreditosEmpate);
+        ejecutar("hay cuatro criterios con nombres unicos", PruebasOrdenamiento::criteriosDisponibles);
+        ejecutar("ordenar no altera la lista ni las combinaciones", PruebasOrdenamiento::ordenarNoModifica);
 
         System.out.println(aprobadas + " pruebas aprobadas, " + fallidas.size() + " fallidas");
         for (String falla : fallidas) {
@@ -203,6 +209,41 @@ public final class PruebasOrdenamiento {
         Combinacion unCurso = combinacion(2, curso("C", 8));
         afirmarOrden(new CriterioMasCreditos(), List.of(dosCursos, combinacion(9, 10), unCurso),
                 List.of(9, 2, 4));
+    }
+
+    // ---- Criterios disponibles ----
+
+    private static void criteriosDisponibles() {
+        List<CriterioOrden> criterios = CriteriosDisponibles.todos();
+        afirmarIgual(4, criterios.size(), "cantidad de criterios");
+        Set<String> nombres = new HashSet<>();
+        for (CriterioOrden criterio : criterios) {
+            nombres.add(criterio.getNombre());
+        }
+        afirmarIgual(4, nombres.size(), "nombres unicos");
+        try {
+            criterios.add(new CriterioMasCreditos());
+            throw new AssertionError("la lista de criterios debe ser inmutable");
+        } catch (UnsupportedOperationException esperado) {
+            // correcto
+        }
+    }
+
+    private static void ordenarNoModifica() {
+        Combinacion rechazada = new Combinacion(1, 3,
+                List.of(curso("A", 3, bloque(FRIDAY, "07:30", "09:20"))), false,
+                "balance", "detalle", "A", "Ingenieria en Computadores", 1);
+        Combinacion valida = combinacion(2, curso("B", 4, bloque(MONDAY, "07:30", "09:20")));
+        List<Combinacion> original = List.of(rechazada, valida);
+        for (CriterioOrden criterio : CriteriosDisponibles.todos()) {
+            List<Combinacion> copia = new ArrayList<>(original);
+            copia.sort(criterio);
+            afirmarIgual(2, copia.size(), "mismo tamano con " + criterio.getNombre());
+        }
+        afirmar(original.get(0) == rechazada && original.get(1) == valida, "la lista original no cambia");
+        afirmar(!rechazada.isCumple(), "el veredicto de Prolog se conserva");
+        afirmarIgual("balance", rechazada.getReglaRechazo(), "la razon se conserva");
+        afirmarIgual(3, rechazada.getCreditosTotales(), "los creditos se conservan");
     }
 
     // ---- Utilidades de construccion ----
