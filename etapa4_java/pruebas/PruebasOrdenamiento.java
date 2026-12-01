@@ -1,5 +1,11 @@
 package pruebas;
 
+import static java.time.DayOfWeek.FRIDAY;
+import static java.time.DayOfWeek.MONDAY;
+import static java.time.DayOfWeek.THURSDAY;
+import static java.time.DayOfWeek.TUESDAY;
+import static java.time.DayOfWeek.WEDNESDAY;
+
 import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.util.ArrayList;
@@ -9,6 +15,8 @@ import modelo.Combinacion;
 import modelo.Curso;
 import modelo.Horario;
 import ordenamiento.CriterioBase;
+import ordenamiento.CriterioMenosDias;
+import ordenamiento.MetricasHorario;
 
 /**
  * Pruebas de los criterios de orden, sin dependencias externas.
@@ -23,6 +31,9 @@ public final class PruebasOrdenamiento {
     public static void main(String[] args) {
         ejecutar("desempate por id cuando la metrica empata", PruebasOrdenamiento::desempatePorId);
         ejecutar("la metrica decide antes que el id", PruebasOrdenamiento::metricaAntesQueId);
+        ejecutar("dias en el TEC cuenta dias distintos", PruebasOrdenamiento::diasCuentaDiasDistintos);
+        ejecutar("menos dias ordena ascendente", PruebasOrdenamiento::menosDiasOrdena);
+        ejecutar("menos dias desempata por id", PruebasOrdenamiento::menosDiasEmpate);
 
         System.out.println(aprobadas + " pruebas aprobadas, " + fallidas.size() + " fallidas");
         for (String falla : fallidas) {
@@ -67,6 +78,35 @@ public final class PruebasOrdenamiento {
                 List.of(combinacion(1, 9), combinacion(2, 3), combinacion(3, 3)),
                 List.of(2, 3, 1));
         afirmar("Creditos asc".equals(criterio.getNombre()), "el nombre se conserva");
+    }
+
+    // ---- Menos dias en el TEC ----
+
+    private static void diasCuentaDiasDistintos() {
+        Combinacion c = combinacion(1,
+                curso("CE1101", 3, bloque(MONDAY, "07:30", "09:20"), bloque(MONDAY, "13:00", "14:50")),
+                curso("MA0101", 2, bloque(MONDAY, "10:00", "11:50"), bloque(WEDNESDAY, "07:30", "09:20")));
+        afirmarIgual(2, new MetricasHorario(c).getDiasEnTec(), "lunes repetido cuenta una vez");
+        afirmarIgual(0, new MetricasHorario(combinacion(2, 3)).getDiasEnTec(), "sin bloques no hay dias");
+    }
+
+    private static void menosDiasOrdena() {
+        Combinacion tresDias = combinacion(1, curso("A", 3,
+                bloque(MONDAY, "07:30", "09:20"), bloque(WEDNESDAY, "07:30", "09:20"), bloque(FRIDAY, "07:30", "09:20")));
+        Combinacion unDia = combinacion(2, curso("B", 3, bloque(TUESDAY, "07:30", "09:20")));
+        Combinacion dosDias = combinacion(3, curso("C", 3,
+                bloque(TUESDAY, "07:30", "09:20"), bloque(THURSDAY, "07:30", "09:20")));
+        afirmarOrden(new CriterioMenosDias(), List.of(tresDias, unDia, dosDias), List.of(2, 3, 1));
+    }
+
+    private static void menosDiasEmpate() {
+        Combinacion martesJueves = combinacion(7, curso("A", 3,
+                bloque(TUESDAY, "07:30", "09:20"), bloque(THURSDAY, "07:30", "09:20")));
+        Combinacion lunesMiercoles = combinacion(4, curso("B", 4,
+                bloque(MONDAY, "13:00", "14:50"), bloque(WEDNESDAY, "13:00", "14:50")));
+        CriterioMenosDias criterio = new CriterioMenosDias();
+        afirmar(criterio.compare(lunesMiercoles, martesJueves) < 0, "con 2 dias cada una gana el id menor");
+        afirmarOrden(criterio, List.of(martesJueves, lunesMiercoles), List.of(4, 7));
     }
 
     // ---- Utilidades de construccion ----
