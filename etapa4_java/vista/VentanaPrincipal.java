@@ -75,13 +75,6 @@ public class VentanaPrincipal extends JFrame {
             controlador.agregarObservador(observador);
         }
 
-        Contratos.EstadoVista estadoInicial =
-            controlador.getEstado();
-
-        for (Contratos.Observador observador : observadores) {
-            observador.actualizar(estadoInicial);
-        }
-
         addWindowListener(new WindowAdapter() {
 
             @Override
